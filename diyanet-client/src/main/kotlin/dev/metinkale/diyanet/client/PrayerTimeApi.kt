@@ -21,8 +21,12 @@ class PrayerTimeApi(
         val start = now.withDayOfMonth(1)
         val end = start.plusYears(1).minusDays(1)
 
+        // The current endpoint currently returns 365 days (through 2027-11-30
+        // when called on 2026-12-01); request the inclusive end of next year.
+        val inclusiveEnd = if (now.monthValue == 12) LocalDate.of(now.year + 1, 12, 31) else end
+
         val startDate = "${start}T00:00:00"
-        val endDate = "${end}T23:59:59"
+        val endDate = "${inclusiveEnd}T23:59:59"
 
         return client.post("/api/PrayerTime/DateRange") {
             setBody(DateRangeFilter(CityId = cityId, StartDate = startDate, EndDate = endDate))

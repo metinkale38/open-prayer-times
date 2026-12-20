@@ -19,8 +19,9 @@ object IGMGProvider : PrayerTimesFetcher {
     override suspend fun getPrayerTimes(key: String): List<DayTimes> {
 
 
-        val from = LocalDate.now().let { it.withDayOfMonth(1) }
-        val to = from.withMonth(12).withDayOfMonth(31)
+        val now = LocalDate.now()
+        val from = now.withDayOfMonth(1)
+        val to = if (now.monthValue == 12) java.time.LocalDate.of(now.year + 1, 12, 31) else java.time.LocalDate.of(now.year, 12, 31)
 
         val list = httpClient.get(
             ("https://live.igmgapp.org:8091/api/Calendar/GetPrayerTimes" +
