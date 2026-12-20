@@ -6,7 +6,6 @@ import dev.metinkale.openprayertimes.server.provider.LondonProvider
 import dev.metinkale.openprayertimes.server.provider.NVCProvider
 import dev.metinkale.openprayertimes.server.provider.SemerkandProvider
 import kotlinx.coroutines.runBlocking
-import org.junit.Assume.assumeTrue
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -25,23 +24,35 @@ class LiveProviderRangeTest {
 
     @Test
     fun diyanetReturnsNextYear() = runBlocking {
-        assumeTrue(hasEnv("DIYANET_USER", "DIYANET_PASSWORD"))
-        val times = DiyanetProvider.getPrayerTimes("11002")
+        val times = if (hasEnv("DIYANET_USER", "DIYANET_PASSWORD")) {
+            DiyanetProvider.getPrayerTimes("11002")
+        } else {
+            println("SKIPPED diyanetReturnsNextYear: DIYANET_USER/DIYANET_PASSWORD not set")
+            return@runBlocking
+        }
         assertContainsDateIn(times, LocalDate.of(nextYear, 1, 1))
         assertContainsDateIn(times, LocalDate.of(nextYear, 12, 31))
     }
 
     @Test
     fun igmgCanReturnNextYear() = runBlocking {
-        assumeTrue(hasEnv("IGMG_API_KEY"))
-        val times = IGMGProvider.getPrayerTimes("20015")
+        val times = if (hasEnv("IGMG_API_KEY")) {
+            IGMGProvider.getPrayerTimes("20015")
+        } else {
+            println("SKIPPED igmgCanReturnNextYear: IGMG_API_KEY not set")
+            return@runBlocking
+        }
         assertContainsDateIn(times, LocalDate.of(nextYear, 1, 1))
     }
 
     @Test
     fun londonCanReturnNextYear() = runBlocking {
-        assumeTrue(hasEnv("LONDON_PRAYER_TIMES_API_KEY"))
-        val times = LondonProvider.getPrayerTimes("london")
+        val times = if (hasEnv("LONDON_PRAYER_TIMES_API_KEY")) {
+            LondonProvider.getPrayerTimes("london")
+        } else {
+            println("SKIPPED londonCanReturnNextYear: LONDON_PRAYER_TIMES_API_KEY not set")
+            return@runBlocking
+        }
         assertContainsDateIn(times, LocalDate.of(nextYear, 1, 1))
     }
 
