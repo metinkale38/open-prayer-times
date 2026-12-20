@@ -3,15 +3,14 @@ package dev.metinkale.openprayertimes.server.provider
 import dev.metinkale.openprayertimes.DayTimes
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 
-
 object LondonProvider : PrayerTimesFetcher {
-
     private val json = Json { ignoreUnknownKeys = true }
     private val logger = LoggerFactory.getLogger("LondonProvider")
 
@@ -21,9 +20,12 @@ object LondonProvider : PrayerTimesFetcher {
         if (now.monthValue != 12) return currentYear
 
         val nextYear = try {
-            fetch(now.year + 1)
+            fetch(now.year + 1).also {
+                println("LONDON fetched nextYear=${it.size} first=${it.firstOrNull()?.date} last=${it.lastOrNull()?.date}")
+            }
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
+            println("LONDON failed year=${now.year + 1} error=${e::class.qualifiedName}: ${e.message}")
             logger.warn("Could not fetch ${now.year + 1} prayer times", e)
             emptyList()
         }
@@ -32,11 +34,10 @@ object LondonProvider : PrayerTimesFetcher {
 
     private suspend fun fetch(year: Int, month: Int? = null): List<DayTimes> {
         val monthParam = month?.let { "&month=$it" }.orEmpty()
-        val response =
-            httpClient.get("https://www.londonprayertimes.com/api/times/?format=json&key=${System.getenv("LONDON_PRAYER_TIMES_API_KEY")}&year=$year$monthParam")
-                .bodyAsText()
-                .let { json.decodeFromString(Result.serializer(), it) }
-
+        val url = "https://www.londonprayertimes.com/api/times/?format=json&key=${System.getenv("LONDON_PRAYER_TIMES_API_KEY")}&year=$year$monthParam"
+        val body = httpClient.get(url).bodyAsText()
+        println("LONDON request year=$year hasKey=${!System.getenv("LONDON_PRAYER_TIMES_API_KEY").isNullOrBlank()} body=${body.take(500)}")
+        val response = json.decodeFromString(Result.serializer(), body)
 
         return response.times?.values?.map {
             val date = LocalDate.parse(it.date!!)
@@ -71,7 +72,6 @@ object LondonProvider : PrayerTimesFetcher {
             )
         } ?: emptyList()
     }
-
 
     @Serializable
     private data class Result(
