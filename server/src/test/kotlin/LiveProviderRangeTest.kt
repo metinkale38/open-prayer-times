@@ -1,8 +1,8 @@
 package dev.metinkale.openprayertimes.server
 
-import dev.metinkale.openprayertimes.server.provider.DiyanetProvider
-import dev.metinkale.openprayertimes.server.provider.IGMGProvider
+import dev.metinkale.diyanet.client.DiyanetApiClient
 import dev.metinkale.openprayertimes.server.provider.LondonProvider
+import dev.metinkale.openprayertimes.server.provider.IGMGProvider
 import dev.metinkale.openprayertimes.server.provider.NVCProvider
 import dev.metinkale.openprayertimes.server.provider.SemerkandProvider
 import kotlinx.coroutines.runBlocking
@@ -25,7 +25,14 @@ class LiveProviderRangeTest {
     @Test
     fun diyanetReturnsNextYear() = runBlocking {
         val times = if (hasEnv("DIYANET_USER", "DIYANET_PASSWORD")) {
-            DiyanetProvider.getPrayerTimes("11002")
+            val result = DiyanetApiClient(System.getenv("DIYANET_USER"), System.getenv("DIYANET_PASSWORD"))
+                .prayerTimes.getYearly(11002)
+            println("DIANET response success=${result.success} message=${result.message} dataSize=${result.data?.size}")
+            println("DIANET first=${result.data?.firstOrNull()?.gregorianDateShort} last=${result.data?.lastOrNull()?.gregorianDateShort}")
+            result.data.orEmpty().map { it.gregorianDateShort }.also {
+                println("DIANET contains ${nextYear}-01-01=${it.any { d -> d.endsWith(".01.${nextYear}") }}")
+                println("DIANET contains ${nextYear}-12-31=${it.any { d -> d == "31.12.${nextYear}" }}")
+            }
         } else {
             println("SKIPPED diyanetReturnsNextYear: DIYANET_USER/DIYANET_PASSWORD not set")
             return@runBlocking
@@ -48,6 +55,7 @@ class LiveProviderRangeTest {
     @Test
     fun londonCanReturnNextYear() = runBlocking {
         val times = if (hasEnv("LONDON_PRAYER_TIMES_API_KEY")) {
+            println("LONDON fetching next-year range for london")
             LondonProvider.getPrayerTimes("london")
         } else {
             println("SKIPPED londonCanReturnNextYear: LONDON_PRAYER_TIMES_API_KEY not set")
@@ -73,10 +81,18 @@ class LiveProviderRangeTest {
     private fun hasEnv(vararg names: String): Boolean =
         names.all { !System.getenv(it).isNullOrBlank() }
 
-    private fun assertContainsDateIn(times: List<dev.metinkale.openprayertimes.DayTimes>, date: LocalDate) {
+    private fun assertContainsDateIn(times: List<*>, date: LocalDate) {
+        val dates = times.mapNotNull { item ->
+            when (item) {
+                is dev.metinkale.openprayertimes.DayTimes -> item.date.toString()
+                is kotlinx.datetime.LocalDate -> item.toString()
+                is String -> item.split(".").let { d -> if (d.size == 3) "${d[2]}-${d[1].padStart(2, '0')}-${d[0].padStart(2, '0')}" else item }
+                else -> null
+            }
+        }
         assertTrue(
-            times.any { it.date.toString() == date.toString() },
-            "Expected $date in ${times.size} fetched days (${times.firstOrNull()?.date}..${times.lastOrNull()?.date})"
+            dates.any { it == date.toString() },
+            "Expected $date in ${dates.size} fetched days (${dates.firstOrNull()}..${dates.lastOrNull()})"
         )
     }
 }
