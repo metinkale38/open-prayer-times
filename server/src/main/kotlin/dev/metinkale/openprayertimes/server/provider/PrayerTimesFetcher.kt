@@ -7,6 +7,11 @@ import io.ktor.client.*
 sealed interface PrayerTimesFetcher {
     val httpClient: HttpClient get() = Companion.httpClient
 
+    /**
+     * Whether this provider can supply the following year while it is still December.
+     */
+    val supportsNextYearInDecember: Boolean get() = true
+
     suspend fun getPrayerTimes(key: String): List<DayTimes>
 
     companion object {
