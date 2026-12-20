@@ -112,7 +112,6 @@ Supported providers:
 
 - Diyanet - Presidency of Religious Affairs, Turkey
 - IGMG - Islamische Gemeinschaft Milli Gorus, Germany
-- London - Unified Islamic Prayer Timetable (londonprayertimes.com)
 - NVC - NamazVakti.com
 - Semerkand - Semerkand Takvimi (semerkandtakvimi.com)
 - Calc - Local calculation from GeoNames coordinates using `calctimes`

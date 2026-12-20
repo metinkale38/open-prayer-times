@@ -20,7 +20,6 @@ interface ListableProvider {
             when (provider) {
                 Provider.Diyanet -> DiyanetTable
                 Provider.IGMG -> IGMGTable
-                Provider.London -> LondonProvider
                 Provider.NVC -> NVCTable
                 Provider.Calc -> null
                 Provider.Semerkand -> SemerkandTable

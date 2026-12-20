@@ -22,7 +22,6 @@ interface SearchableProvider {
             when (it) {
                 Provider.Diyanet -> DiyanetTable
                 Provider.IGMG -> IGMGTable
-                Provider.London -> LondonProvider
                 Provider.NVC -> NVCTable
                 Provider.Calc -> CalcProvider
                 Provider.Semerkand -> SemerkandTable

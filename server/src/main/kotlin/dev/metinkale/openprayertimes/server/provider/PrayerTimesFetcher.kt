@@ -20,7 +20,6 @@ sealed interface PrayerTimesFetcher {
         public fun find(provider: Provider): PrayerTimesFetcher = when (provider) {
             Provider.Diyanet -> DiyanetProvider
             Provider.IGMG -> IGMGProvider
-            Provider.London -> LondonProvider
             Provider.Semerkand -> SemerkandProvider
             Provider.NVC -> NVCProvider
             Provider.Calc -> throw RuntimeException("Calc provider is not supported on the server")

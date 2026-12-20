@@ -1,7 +1,6 @@
 package dev.metinkale.openprayertimes.server
 
 import dev.metinkale.diyanet.client.DiyanetApiClient
-import dev.metinkale.openprayertimes.server.provider.LondonProvider
 import dev.metinkale.openprayertimes.server.provider.IGMGProvider
 import dev.metinkale.openprayertimes.server.provider.NVCProvider
 import dev.metinkale.openprayertimes.server.provider.SemerkandProvider
@@ -16,7 +15,7 @@ import kotlin.test.assertTrue
  * These tests are skipped automatically when the required credentials are not present.
  * Provide the environment variables manually before running:
  *
- * DIYANET_USER, DIYANET_PASSWORD, IGMG_API_KEY, LONDON_PRAYER_TIMES_API_KEY
+ * DIYANET_USER, DIYANET_PASSWORD, IGMG_API_KEY
  */
 class LiveProviderRangeTest {
     private val currentYear = LocalDate.now().year
@@ -47,18 +46,6 @@ class LiveProviderRangeTest {
             IGMGProvider.getPrayerTimes("20015")
         } else {
             println("SKIPPED igmgCanReturnNextYear: IGMG_API_KEY not set")
-            return@runBlocking
-        }
-        assertContainsDateIn(times, LocalDate.of(nextYear, 1, 1))
-    }
-
-    @Test
-    fun londonCanReturnNextYear() = runBlocking {
-        val times = if (hasEnv("LONDON_PRAYER_TIMES_API_KEY")) {
-            println("LONDON fetching next-year range for london")
-            LondonProvider.getPrayerTimes("london")
-        } else {
-            println("SKIPPED londonCanReturnNextYear: LONDON_PRAYER_TIMES_API_KEY not set")
             return@runBlocking
         }
         assertContainsDateIn(times, LocalDate.of(nextYear, 1, 1))
