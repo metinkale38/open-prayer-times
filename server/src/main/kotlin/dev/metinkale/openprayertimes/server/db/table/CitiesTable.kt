@@ -33,7 +33,7 @@ sealed class CitiesTable(table: String, val provider: Provider) : Table(table), 
             lng = lng,
             elv = null,
             timezone = lat?.let { lat -> lng?.let { lng -> GeoNamesTable.findNearestCity(lat, lng) } }?.timezone,
-            provider = provider
+            provider = provider.name
         )
     }
 }

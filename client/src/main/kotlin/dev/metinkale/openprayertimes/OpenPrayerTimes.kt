@@ -18,9 +18,18 @@ object OpenPrayerTimes {
     @Volatile
     private var currentBaseUrl = DEFAULT_BASE_URL
 
+    /**
+     * Tolerates new response fields and drops unknowns; provider additions must still be
+     * released in a client version because [City.provider] is a typed enum.
+     */
+    internal val clientJson = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
+
     internal fun createHttpClient(): HttpClient = HttpClient {
         install(ContentNegotiation) {
-            json()
+            json(clientJson)
         }
     }
 
@@ -65,10 +74,10 @@ object OpenPrayerTimes {
     }
 
     suspend fun list(path: List<String>): Pair<List<String>?, City?> {
-        val json = client.get(endpoint(path.joinToString("/"))).bodyAsText()
-        return when (json[0]) {
-            '[' -> Json.decodeFromString<List<String>>(json) to null
-            else -> null to Json.decodeFromString<City>(json)
+        val body = client.get(endpoint(path.joinToString("/"))).bodyAsText()
+        return when (body.trimStart().firstOrNull()) {
+            '[' -> clientJson.decodeFromString<List<String>>(body) to null
+            else -> null to clientJson.decodeFromString<City>(body)
         }
     }
 
@@ -76,7 +85,9 @@ object OpenPrayerTimes {
         return client.get(endpoint("search?q=${URLEncoder.encode(query, "UTF-8")}")).body<List<City>>()
     }
 
-    suspend fun fetch(provider: Provider, key: String): List<DayTimes> {
-        return client.get(endpoint("${provider.name}/${key}/json")).body<List<DayTimes>>()
+    suspend fun fetch(provider: Provider, key: String): List<DayTimes> = fetch(provider.name, key)
+
+    suspend fun fetch(provider: String, key: String): List<DayTimes> {
+        return client.get(endpoint("$provider/$key/json")).body<List<DayTimes>>()
     }
 }

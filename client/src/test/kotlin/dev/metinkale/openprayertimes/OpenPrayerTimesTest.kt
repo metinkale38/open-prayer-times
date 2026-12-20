@@ -109,4 +109,46 @@ class OpenPrayerTimesTest {
             requests
         )
     }
+
+    @Test
+    fun testUnknownProviderNameIsKeptAsString() = runBlocking {
+        val engine = MockEngine {
+            respond(
+                content = """[{"id":"1","lat":1.0,"lng":2.0,"country":"XY","names":["Test"],"provider":"FutureProvider","timezone":"UTC"}]""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            )
+        }
+        OpenPrayerTimes.httpClient = HttpClient(engine) {
+            install(ContentNegotiation) {
+                json(OpenPrayerTimes.clientJson)
+            }
+        }
+
+        val cities = OpenPrayerTimes.search("Test")
+
+        assertEquals(1, cities.size)
+        assertEquals("FutureProvider", cities.single().provider)
+    }
+
+    @Test
+    fun testUnknownProviderInListIsKeptAsString() = runBlocking {
+        val engine = MockEngine {
+            respond(
+                content = """{"id":"1","lat":1.0,"lng":2.0,"country":"XY","names":["Test"],"provider":"FutureProvider","timezone":"UTC"}""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            )
+        }
+        OpenPrayerTimes.httpClient = HttpClient(engine) {
+            install(ContentNegotiation) {
+                json(OpenPrayerTimes.clientJson)
+            }
+        }
+
+        val (names, city) = OpenPrayerTimes.list(listOf("FutureProvider", "test"))
+
+        assertEquals(null, names)
+        assertEquals("FutureProvider", city?.provider)
+    }
 }
