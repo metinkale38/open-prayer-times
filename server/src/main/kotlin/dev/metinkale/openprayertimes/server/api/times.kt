@@ -28,9 +28,12 @@ private suspend fun resolveCity(path: List<String>): City {
     return ListableProvider.getCity(path.map { it.replace("+", " ") }) ?: throw NotFoundException("City not found")
 }
 
+private fun City.requireProvider(): Provider =
+    Provider.entries.firstOrNull { it.name == provider } ?: throw NotFoundException("Provider not found")
+
 suspend fun RoutingContext.handleCSV(path: List<String>) {
     val city = resolveCity(path)
-    val times = getPrayerTimes(city.provider, city.id, today, outputEnd(city.provider))
+    val times = getPrayerTimes(city.requireProvider(), city.id, today, outputEnd(city.requireProvider()))
 
     val csv = (listOf("Date;Fajr;Shuruq;Dhuhr;Asr;Maghrib;Ishaa")
             + times.map { "${it.date};${it.fajr};${it.sun};${it.dhuhr};${it.asr};${it.maghrib};${it.ishaa}" }
@@ -41,20 +44,20 @@ suspend fun RoutingContext.handleCSV(path: List<String>) {
 
 suspend fun RoutingContext.handleJSON(path: List<String>) {
     val city = resolveCity(path)
-    val times = getPrayerTimes(city.provider, city.id, today, outputEnd(city.provider))
+    val times = getPrayerTimes(city.requireProvider(), city.id, today, outputEnd(city.requireProvider()))
     call.respond(times)
 }
 
 suspend fun RoutingContext.handleToday(path: List<String>) {
     val city = resolveCity(path)
-    val times = getPrayerTimes(city.provider, city.id, today, today)
+    val times = getPrayerTimes(city.requireProvider(), city.id, today, today)
     call.respond(times)
 }
 
 suspend fun RoutingContext.handleDate(path: List<String>, date: String) {
     val city = resolveCity(path)
     val date = LocalDate.parse(date)
-    val times = getPrayerTimes(city.provider, city.id, date, date)
+    val times = getPrayerTimes(city.requireProvider(), city.id, date, date)
     call.respond(times)
 
 }

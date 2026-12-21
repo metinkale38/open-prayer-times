@@ -49,7 +49,7 @@ object GeoNamesTable : Table("geonames"), SearchFromTable {
             lng = row[longitude],
             elv = row[elevation].toFloat(),
             timezone = TimeZone.of(row[timezone]),
-            provider = Provider.Calc
+            provider = Provider.Calc.name
         )
     }
 

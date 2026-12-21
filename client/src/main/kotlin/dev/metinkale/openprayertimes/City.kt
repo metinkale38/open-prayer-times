@@ -12,7 +12,7 @@ data class City(
     val elv: Float? = null,
     val country: String,
     val names: List<String>,
-    val provider: Provider,
+    val provider: String,
     val timezone: TimeZone? = null
 )
 
