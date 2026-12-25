@@ -1,15 +1,19 @@
 package dev.metinkale.openprayertimes
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 
 object OpenPrayerTimes {
@@ -69,12 +73,42 @@ object OpenPrayerTimes {
 
     private fun endpoint(path: String): String = "${currentBaseUrl.trimEnd('/')}/$path"
 
+    private const val MAX_ERROR_BODY_SNIPPET = 512
+
+    private suspend fun HttpResponse.requireSuccessBody(): String {
+        if (status.isSuccess()) return bodyAsText()
+
+        val snippet = bodyAsText().trim().takeIf { it.isNotEmpty() }
+            ?.let { if (it.length > MAX_ERROR_BODY_SNIPPET) it.take(MAX_ERROR_BODY_SNIPPET) + "…" else it }
+        val retryAfterSeconds = headers[HttpHeaders.RetryAfter]?.let(::parseRetryAfterSeconds)
+        val description = status.description
+
+        if (status == HttpStatusCode.TooManyRequests) {
+            throw TooManyRequestsException(retryAfterSeconds, snippet)
+        }
+        throw HttpStatusException(status.value, description, retryAfterSeconds, snippet)
+    }
+
+    private fun parseRetryAfterSeconds(value: String): Long? {
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return null
+        trimmed.toLongOrNull()?.let { return it.takeIf { seconds -> seconds >= 0 } }
+        return try {
+            val retryAt = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+            (retryAt.epochSecond - Instant.now().epochSecond).coerceAtLeast(0)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+
+    private suspend fun getJsonBody(path: String): String = client.get(endpoint(path)).requireSuccessBody()
+
     suspend fun search(latitude: Double, longitude: Double): List<City> {
-        return client.get(endpoint("search?lat=$latitude&lng=$longitude")).body<List<City>>()
+        return clientJson.decodeFromString(getJsonBody("search?lat=$latitude&lng=$longitude"))
     }
 
     suspend fun list(path: List<String>): Pair<List<String>?, City?> {
-        val body = client.get(endpoint(path.joinToString("/"))).bodyAsText()
+        val body = getJsonBody(path.joinToString("/"))
         return when (body.trimStart().firstOrNull()) {
             '[' -> clientJson.decodeFromString<List<String>>(body) to null
             else -> null to clientJson.decodeFromString<City>(body)
@@ -82,12 +116,12 @@ object OpenPrayerTimes {
     }
 
     suspend fun search(query: String): List<City> {
-        return client.get(endpoint("search?q=${URLEncoder.encode(query, "UTF-8")}")).body<List<City>>()
+        return clientJson.decodeFromString(getJsonBody("search?q=${URLEncoder.encode(query, "UTF-8")}"))
     }
 
     suspend fun fetch(provider: Provider, key: String): List<DayTimes> = fetch(provider.name, key)
 
     suspend fun fetch(provider: String, key: String): List<DayTimes> {
-        return client.get(endpoint("$provider/$key/json")).body<List<DayTimes>>()
+        return clientJson.decodeFromString(getJsonBody("$provider/$key/json"))
     }
 }
